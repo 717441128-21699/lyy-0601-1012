@@ -27,9 +27,7 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity, onEnroll }) => {
   const progress = Math.round((activity.enrolled / activity.capacity) * 100);
 
   const handleCardClick = () => {
-    Taro.navigateTo({
-      url: `/pages/activity-detail/index?id=${activity.id}`
-    });
+    console.log('[ActivityCard] Card clicked, detail page not available yet');
   };
 
   const handleEnroll = async (e: React.MouseEvent) => {

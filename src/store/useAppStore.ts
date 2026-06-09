@@ -128,8 +128,29 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   rescheduleOrder: (data: RescheduleData): boolean => {
     console.log('[AppStore] rescheduleOrder', { data });
-    const order = get().orders.find((o) => o.id === data.orderId);
+    const state = get();
+    const order = state.orders.find((o) => o.id === data.orderId);
     if (!order) return false;
+
+    const hasConflict = state.orders.some((o) => {
+      if (o.id === data.orderId) return false;
+      if (o.status === 'cancelled') return false;
+      return o.venueId === order.venueId &&
+             o.courtId === order.courtId &&
+             o.date === data.newDate &&
+             o.startTime === data.newStartTime;
+    });
+
+    if (hasConflict) {
+      console.log('[AppStore] rescheduleOrder - conflict detected');
+      return false;
+    }
+
+    const isPast = new Date(`${data.newDate}T${data.newStartTime}`) < new Date();
+    if (isPast) {
+      console.log('[AppStore] rescheduleOrder - cannot reschedule to past time');
+      return false;
+    }
 
     set((state) => ({
       orders: state.orders.map((o) => {
@@ -158,8 +179,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       setTimeout(() => {
         const state = get();
         const familyMemberIds = bookingData.familyMemberIds || [];
-        const familyMembers = state.getFamilyMembersByIds(familyMemberIds);
-        const familyMemberNames = familyMembers.map((m) => m.name);
+        
+        let familyMemberNames: string[] = [];
+        if (bookingData.familyMemberNames && bookingData.familyMemberNames.length > 0) {
+          familyMemberNames = bookingData.familyMemberNames;
+        } else {
+          const familyMembers = state.getFamilyMembersByIds(familyMemberIds);
+          familyMemberNames = familyMembers.map((m) => `${m.name}（${m.relation}）`);
+        }
         
         const newOrder: Order = {
           id: `o${Date.now()}`,

@@ -21,14 +21,14 @@ const ProfilePage: React.FC = () => {
       icon: '❤️',
       iconClass: 'red',
       title: '我的收藏',
-      subtitle: `已收藏 ${userProfile.favoriteCount} 个场馆',
+      subtitle: `已收藏 ${userProfile.favoriteCount} 个场馆`,
       url: '/pages/favorites/index'
     },
     {
       icon: '⭐',
       iconClass: 'orange',
       title: '我的评价',
-      subtitle: `已评价 ${myReviews.length} 条',
+      subtitle: `已评价 ${myReviews.length} 条`,
       url: '/pages/reviews/index'
     },
     {

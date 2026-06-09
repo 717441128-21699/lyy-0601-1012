@@ -4,6 +4,8 @@ import Taro, { useRouter } from '@tarojs/taro';
 import classnames from 'classnames';
 import { useAppStore } from '@/store/useAppStore';
 import { formatDate, getStatusColor, getStatusText, formatPrice, generateStars } from '@/utils';
+import RescheduleModal from '@/components/RescheduleModal';
+import ReviewModal from '@/components/ReviewModal';
 import styles from './index.module.scss';
 
 const OrderDetailPage: React.FC = () => {
@@ -25,9 +27,16 @@ const OrderDetailPage: React.FC = () => {
     return venues.find((v) => v.id === order.venueId);
   }, [order, venues]);
 
-  const familyMembers = useMemo(() => {
-    if (!order?.familyMemberIds) return [];
-    return getFamilyMembersByIds(order.familyMemberIds);
+  const familyMemberDisplayNames = useMemo(() => {
+    if (!order) return [];
+    if (order.familyMemberNames && order.familyMemberNames.length > 0) {
+      return order.familyMemberNames;
+    }
+    if (order.familyMemberIds && order.familyMemberIds.length > 0) {
+      const members = getFamilyMembersByIds(order.familyMemberIds);
+      return members.map((m) => `${m.name}（${m.relation}）`);
+    }
+    return [];
   }, [order, getFamilyMembersByIds]);
 
   const statusColor = order ? getStatusColor(order.status) : '#64748B';
@@ -70,8 +79,12 @@ const OrderDetailPage: React.FC = () => {
       setShowReschedule(false);
       console.log('[OrderDetail] Reschedule success', { orderId, newDate, newStartTime });
     } else {
-      Taro.showToast({ title: '改期失败', icon: 'error' });
+      Taro.showToast({ title: '改期失败，该时段可能已被占用', icon: 'error' });
     }
+  };
+
+  const handleRescheduleCancel = () => {
+    setShowReschedule(false);
   };
 
   const handleCancel = () => {
@@ -95,36 +108,29 @@ const OrderDetailPage: React.FC = () => {
     console.log('[OrderDetail] Open review', { orderId });
   };
 
-  const handleReviewConfirm = () => {
+  const handleReviewConfirm = (reviewRating: number, content: string) => {
     if (!order || !venue) return;
-    
-    if (rating === 0) {
-      Taro.showToast({ title: '请选择评分', icon: 'none' });
-      return;
-    }
-    if (!reviewContent.trim()) {
-      Taro.showToast({ title: '请填写评价内容', icon: 'none' });
-      return;
-    }
 
     const success = addReview({
       orderId: order.id,
       venueId: venue.id,
       venueName: venue.name,
       venueImage: venue.image,
-      rating,
-      content: reviewContent.trim()
+      rating: reviewRating,
+      content
     });
 
     if (success) {
       Taro.showToast({ title: '评价成功', icon: 'success' });
       setShowReview(false);
-      setRating(5);
-      setReviewContent('');
-      console.log('[OrderDetail] Review success', { orderId: order.id, rating });
+      console.log('[OrderDetail] Review success', { orderId: order.id, rating: reviewRating });
     } else {
       Taro.showToast({ title: '评价失败', icon: 'error' });
     }
+  };
+
+  const handleReviewCancel = () => {
+    setShowReview(false);
   };
 
   const handleBack = () => {
@@ -232,13 +238,13 @@ const OrderDetailPage: React.FC = () => {
               <Text className={styles.label}>人数</Text>
               <Text className={styles.value}>{order.peopleCount}人</Text>
             </View>
-            {familyMembers.length > 0 && (
+            {familyMemberDisplayNames.length > 0 && (
               <View className={styles.infoRow}>
                 <Text className={styles.label}>家庭成员</Text>
                 <View className={styles.familyList}>
-                  {familyMembers.map((member) => (
-                    <View key={member.id} className={styles.familyTag}>
-                      <Text className={styles.familyName}>{member.name}（{member.relation}）</Text>
+                  {familyMemberDisplayNames.map((name, index) => (
+                    <View key={index} className={styles.familyTag}>
+                      <Text className={styles.familyName}>{name}</Text>
                     </View>
                   ))}
                 </View>
@@ -305,25 +311,19 @@ const OrderDetailPage: React.FC = () => {
         )}
       </View>
 
-      {showReschedule && (
-        <View className={styles.modalMask} onClick={() => setShowReschedule(false)}>
-          <View className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-            <Text className={styles.modalTitle}>改期功能</Text>
-            <Text className={styles.modalTip}>请返回订单列表，点击订单卡片的"改期"按钮进行改期操作</Text>
-            <Button className={styles.modalBtn} onClick={() => setShowReschedule(false)}>我知道了</Button>
-          </View>
-        </View>
-      )}
+      <RescheduleModal
+        visible={showReschedule}
+        order={order}
+        onConfirm={handleRescheduleConfirm}
+        onCancel={handleRescheduleCancel}
+      />
 
-      {showReview && (
-        <View className={styles.modalMask} onClick={() => setShowReview(false)}>
-          <View className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-            <Text className={styles.modalTitle}>评价功能</Text>
-            <Text className={styles.modalTip}>请返回订单列表，点击订单卡片的"去评价"按钮进行评价操作</Text>
-            <Button className={styles.modalBtn} onClick={() => setShowReview(false)}>我知道了</Button>
-          </View>
-        </View>
-      )}
+      <ReviewModal
+        visible={showReview}
+        order={order}
+        onConfirm={handleReviewConfirm}
+        onCancel={handleReviewCancel}
+      />
     </View>
   );
 };

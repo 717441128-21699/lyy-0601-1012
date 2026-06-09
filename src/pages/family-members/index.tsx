@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Button, Image, Input, ScrollView, Mask } from '@tarojs/components';
+import { View, Text, Button, Image, Input, ScrollView } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import classnames from 'classnames';
 import { useAppStore } from '@/store/useAppStore';
@@ -271,7 +271,7 @@ const FamilyMembersPage: React.FC = () => {
       </View>
 
       {showModal && (
-        <Mask className={styles.mask} onClick={handleCancel}>
+        <View className={styles.mask} onClick={handleCancel}>
           <View className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <View className={styles.modalHeader}>
               <Text className={styles.modalTitle}>{editingMember ? '编辑成员' : '添加成员'}</Text>
@@ -365,7 +365,7 @@ const FamilyMembersPage: React.FC = () => {
               </Button>
             </View>
           </View>
-        </Mask>
+        </View>
       )}
     </View>
   );

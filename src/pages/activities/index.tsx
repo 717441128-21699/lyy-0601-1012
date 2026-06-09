@@ -35,16 +35,20 @@ const ActivitiesPage: React.FC = () => {
   const handlePullDownRefresh = () => {
     console.log('[ActivitiesPage] Pull down refresh triggered');
     setTimeout(() => {
-      Taro.stopPullDownRefresh();
+      if (Taro.stopPullDownRefresh) {
+        Taro.stopPullDownRefresh();
+      }
       Taro.showToast({ title: '刷新成功', icon: 'success' });
     }, 1000);
   };
 
   React.useEffect(() => {
-    Taro.onPullDownRefresh(handlePullDownRefresh);
-    return () => {
-      Taro.offPullDownRefresh(handlePullDownRefresh);
-    };
+    if (Taro.onPullDownRefresh && Taro.offPullDownRefresh) {
+      Taro.onPullDownRefresh(handlePullDownRefresh);
+      return () => {
+        Taro.offPullDownRefresh(handlePullDownRefresh);
+      };
+    }
   }, []);
 
   return (

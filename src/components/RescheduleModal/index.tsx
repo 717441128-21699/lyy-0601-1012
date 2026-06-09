@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, Button, ScrollView, Mask } from '@tarojs/components';
+import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import classnames from 'classnames';
 import type { Order, CalendarDay, TimeSlot } from '@/types';
@@ -47,14 +47,23 @@ const RescheduleModal: React.FC<RescheduleModalProps> = ({ visible, order, onCon
   };
 
   const handleConfirm = () => {
-    if (!canConfirm || !order) return;
+    if (!canConfirm || !order || !selectedTimeSlot) return;
+    
+    if (selectedTimeSlot.status === 'fullyBooked') {
+      Taro.showToast({ title: '该时段已约满，请重新选择', icon: 'none' });
+      return;
+    }
     
     Taro.showModal({
       title: '确认改期',
-      content: `确定要将预约改到 ${formatDate(selectedDate, 'MM月DD日')} ${selectedTimeSlot!.startTime}-${selectedTimeSlot!.endTime} 吗？`,
+      content: `确定要将预约改到 ${formatDate(selectedDate, 'MM月DD日')} ${selectedTimeSlot.startTime}-${selectedTimeSlot.endTime} 吗？`,
       success: (res) => {
         if (res.confirm) {
-          onConfirm(selectedDate, selectedTimeSlot!.startTime, selectedTimeSlot!.endTime);
+          if (selectedTimeSlot.status === 'fullyBooked') {
+            Taro.showToast({ title: '该时段已约满，请重新选择', icon: 'none' });
+            return;
+          }
+          onConfirm(selectedDate, selectedTimeSlot.startTime, selectedTimeSlot.endTime);
           console.log('[RescheduleModal] Confirmed reschedule', { orderId: order.id, newDate: selectedDate });
         }
       }
@@ -69,7 +78,7 @@ const RescheduleModal: React.FC<RescheduleModalProps> = ({ visible, order, onCon
   if (!visible || !order) return null;
 
   return (
-    <Mask className={styles.mask} onClick={handleCancel}>
+    <View className={styles.mask} onClick={handleCancel}>
       <View className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <View className={styles.header}>
           <Text className={styles.title}>改期预约</Text>
@@ -144,7 +153,7 @@ const RescheduleModal: React.FC<RescheduleModalProps> = ({ visible, order, onCon
           </Button>
         </View>
       </View>
-    </Mask>
+    </View>
   );
 };
 

@@ -27,7 +27,7 @@ const CalendarPage: React.FC = () => {
   });
 
   const selectedFamilyNames = useMemo(() => {
-    return getFamilyMembersByIds(selectedFamilyMembers).map((m) => m.name);
+    return getFamilyMembersByIds(selectedFamilyMembers).map((m) => `${m.name}（${m.relation}）`);
   }, [selectedFamilyMembers, getFamilyMembersByIds]);
 
   const currentMonth = useMemo(() => {
@@ -138,15 +138,19 @@ const CalendarPage: React.FC = () => {
     console.log('[CalendarPage] Pull down refresh triggered');
     setTimeout(() => {
       setCalendarDays(generateCalendarDays());
-      Taro.stopPullDownRefresh();
+      if (Taro.stopPullDownRefresh) {
+        Taro.stopPullDownRefresh();
+      }
     }, 1000);
   };
 
   React.useEffect(() => {
-    Taro.onPullDownRefresh(handlePullDownRefresh);
-    return () => {
-      Taro.offPullDownRefresh(handlePullDownRefresh);
-    };
+    if (Taro.onPullDownRefresh && Taro.offPullDownRefresh) {
+      Taro.onPullDownRefresh(handlePullDownRefresh);
+      return () => {
+        Taro.offPullDownRefresh(handlePullDownRefresh);
+      };
+    }
   }, []);
 
   if (!selectedVenue) {

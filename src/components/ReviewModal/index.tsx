@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Button, Textarea, Mask } from '@tarojs/components';
+import { View, Text, Button, Textarea } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import classnames from 'classnames';
 import type { Order } from '@/types';
@@ -77,7 +77,7 @@ const ReviewModal: React.FC<ReviewModalProps> = ({ visible, order, onConfirm, on
   if (!visible || !order) return null;
 
   return (
-    <Mask className={styles.mask} onClick={handleCancel}>
+    <View className={styles.mask} onClick={handleCancel}>
       <View className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <View className={styles.header}>
           <Text className={styles.title}>评价场地</Text>
@@ -150,7 +150,7 @@ const ReviewModal: React.FC<ReviewModalProps> = ({ visible, order, onConfirm, on
           </Button>
         </View>
       </View>
-    </Mask>
+    </View>
   );
 };
 

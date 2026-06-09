@@ -24,9 +24,16 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
     return venues.find((v) => v.id === order.venueId);
   }, [order.venueId, venues]);
 
-  const familyMembers = useMemo(() => {
-    if (!order?.familyMemberIds) return [];
-    return getFamilyMembersByIds(order.familyMemberIds);
+  const familyMemberDisplayNames = useMemo(() => {
+    if (!order) return [];
+    if (order.familyMemberNames && order.familyMemberNames.length > 0) {
+      return order.familyMemberNames;
+    }
+    if (order.familyMemberIds && order.familyMemberIds.length > 0) {
+      const members = getFamilyMembersByIds(order.familyMemberIds);
+      return members.map((m) => `${m.name}（${m.relation}）`);
+    }
+    return [];
   }, [order, getFamilyMembersByIds]);
 
   const canShowQr = order.status === 'confirmed';
@@ -138,10 +145,10 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
       <View className={styles.header}>
         <View className={styles.leftHeader}>
           <Text className={styles.venueName}>{order.venueName}</Text>
-          {order.isFamilyBooking && familyMembers.length > 0 && (
+          {order.isFamilyBooking && familyMemberDisplayNames.length > 0 && (
             <View className={styles.familyTag}>
               <Text className={styles.familyTagText}>
-                👨‍👩‍👧 {familyMembers.map((m) => m.name).join('、')}
+                👨‍👩‍👧 {familyMemberDisplayNames.join('、')}
               </Text>
             </View>
           )}
