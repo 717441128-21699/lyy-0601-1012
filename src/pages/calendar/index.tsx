@@ -1,0 +1,318 @@
+import React, { useState, useMemo } from 'react';
+import { View, Text, Button, ScrollView } from '@tarojs/components';
+import Taro from '@tarojs/taro';
+import classnames from 'classnames';
+import type { TimeSlot, FamilyMember, CalendarDay } from '@/types';
+import { timeSlots } from '@/data/venues';
+import { generateCalendarDays } from '@/data/orders';
+import { useAppStore } from '@/store/useAppStore';
+import TimeSlotPicker from '@/components/TimeSlotPicker';
+import { formatDate, getWeekDay, formatPrice } from '@/utils';
+import styles from './index.module.scss';
+
+const CalendarPage: React.FC = () => {
+  const { selectedVenue, selectedTimeSlot, peopleCount, familyMembers, setSelectedTimeSlot, setPeopleCount, createBooking, setSelectedVenue } = useAppStore();
+
+  const [calendarDays, setCalendarDays] = useState<CalendarDay[]>(generateCalendarDays());
+  const [selectedDate, setSelectedDate] = useState<string>(calendarDays[0]?.date || '');
+  const [selectedFamilyMembers, setSelectedFamilyMembers] = useState<string[]>([]);
+
+  const currentMonth = useMemo(() => {
+    return formatDate(selectedDate, 'YYYY年MM月');
+  }, [selectedDate]);
+
+  const totalPrice = useMemo(() => {
+    if (!selectedTimeSlot) return 0;
+    return selectedTimeSlot.price * peopleCount;
+  }, [selectedTimeSlot, peopleCount]);
+
+  const canBook = useMemo(() => {
+    return selectedVenue && selectedTimeSlot && peopleCount > 0;
+  }, [selectedVenue, selectedTimeSlot, peopleCount]);
+
+  const handleDateSelect = (date: string) => {
+    setSelectedDate(date);
+    setCalendarDays((prev) =>
+      prev.map((d) => ({ ...d, isSelected: d.date === date }))
+    );
+    setSelectedTimeSlot(null);
+    console.log('[CalendarPage] Date selected', { date });
+  };
+
+  const handlePeopleChange = (delta: number) => {
+    const newCount = Math.max(1, Math.min(20, peopleCount + delta));
+    setPeopleCount(newCount);
+  };
+
+  const handleTimeSlotSelect = (slot: TimeSlot) => {
+    setSelectedTimeSlot(slot);
+    console.log('[CalendarPage] Time slot selected', { slotId: slot.id, time: `${slot.startTime}-${slot.endTime}` });
+  };
+
+  const handleFamilyMemberToggle = (memberId: string) => {
+    setSelectedFamilyMembers((prev) => {
+      const isSelected = prev.includes(memberId);
+      if (isSelected) {
+        return prev.filter((id) => id !== memberId);
+      } else {
+        return [...prev, memberId];
+      }
+    });
+  };
+
+  const handleChangeVenue = () => {
+    Taro.switchTab({ url: '/pages/home/index' });
+  };
+
+  const handleManageFamily = () => {
+    Taro.navigateTo({ url: '/pages/family-members/index' });
+  };
+
+  const handleBooking = async () => {
+    if (!canBook) return;
+
+    Taro.showModal({
+      title: '确认预约',
+      content: `确认预约 ${selectedVenue!.name}，${formatDate(selectedDate, 'MM月DD日')} ${selectedTimeSlot!.startTime}-${selectedTimeSlot!.endTime}，共${peopleCount}人？`,
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            const success = await createBooking({
+              venueId: selectedVenue!.id,
+              courtId: 'c1',
+              courtName: '主场地',
+              date: selectedDate,
+              startTime: selectedTimeSlot!.startTime,
+              endTime: selectedTimeSlot!.endTime,
+              price: totalPrice,
+              peopleCount,
+              isFamilyBooking: selectedFamilyMembers.length > 0,
+              familyMemberIds: selectedFamilyMembers
+            });
+
+            if (success) {
+              Taro.showToast({ title: '预约成功', icon: 'success' });
+              setSelectedTimeSlot(null);
+              setSelectedFamilyMembers([]);
+              console.log('[CalendarPage] Booking created successfully');
+              setTimeout(() => {
+                Taro.switchTab({ url: '/pages/orders/index' });
+              }, 1500);
+            } else {
+              Taro.showToast({ title: '预约失败', icon: 'error' });
+            }
+          } catch (error) {
+            console.error('[CalendarPage] Booking error', error);
+            Taro.showToast({ title: '预约失败', icon: 'error' });
+          }
+        }
+      }
+    });
+  };
+
+  const handlePullDownRefresh = () => {
+    console.log('[CalendarPage] Pull down refresh triggered');
+    setTimeout(() => {
+      setCalendarDays(generateCalendarDays());
+      Taro.stopPullDownRefresh();
+    }, 1000);
+  };
+
+  React.useEffect(() => {
+    Taro.onPullDownRefresh(handlePullDownRefresh);
+    return () => {
+      Taro.offPullDownRefresh(handlePullDownRefresh);
+    };
+  }, []);
+
+  if (!selectedVenue) {
+    return (
+      <View className={styles.pageContainer}>
+        <View className={styles.emptyVenue}>
+          <Text className={styles.emptyIcon}>🏟️</Text>
+          <Text className={styles.emptyText}>请先选择场馆</Text>
+          <Button className={styles.selectVenueBtn} onClick={handleChangeVenue}>
+            去选择场馆
+          </Button>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View className={styles.pageContainer}>
+      <View className={styles.venueSelector}>
+        <Text className={styles.venueLabel}>已选场馆</Text>
+        <View className={styles.venueInfo}>
+          <Text className={styles.venueName}>{selectedVenue.name}</Text>
+          <Button className={styles.changeBtn} onClick={handleChangeVenue}>
+            更换
+          </Button>
+        </View>
+        <Text className={styles.venueLabel} style={{ marginTop: '16rpx' }}>
+          营业时间：{selectedVenue.openTime} - {selectedVenue.closeTime}
+        </Text>
+      </View>
+
+      <View className={styles.calendarSection}>
+        <View className={styles.calendarHeader}>
+          <Text className={styles.monthText}>{currentMonth}</Text>
+        </View>
+
+        <View className={styles.legend}>
+          <View className={styles.legendItem}>
+            <View className={classnames(styles.legendDot, styles.available)} />
+            <Text className={styles.legendText}>可约</Text>
+          </View>
+          <View className={styles.legendItem}>
+            <View className={classnames(styles.legendDot, styles.peak)} />
+            <Text className={styles.legendText}>高峰</Text>
+          </View>
+          <View className={styles.legendItem}>
+            <View className={classnames(styles.legendDot, styles.unavailable)} />
+            <Text className={styles.legendText}>已满</Text>
+          </View>
+        </View>
+
+        <ScrollView scrollX className={styles.daysContainer} enhanced showScrollbar={false}>
+          {calendarDays.map((day) => (
+            <View
+              key={day.date}
+              className={classnames(
+                styles.dayItem,
+                day.isSelected && styles.selected,
+                day.isPast && styles.disabled
+              )}
+              onClick={() => !day.isPast && handleDateSelect(day.date)}
+            >
+              <Text className={styles.dayWeek}>
+                {day.isToday ? '今天' : day.dayOfWeek}
+              </Text>
+              <Text className={styles.dayDate}>
+                {formatDate(day.date, 'DD')}
+              </Text>
+              <View
+                className={classnames(
+                  styles.dayStatus,
+                  day.hasAvailable ? (day.date <= '2026-06-12' ? styles.peak : styles.available) : styles.unavailable
+                )}
+              />
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+
+      <View className={styles.peopleSelector}>
+        <View className={styles.selectorRow}>
+          <Text className={styles.selectorLabel}>同行人数</Text>
+          <View className={styles.counter}>
+            <Button
+              className={styles.counterBtn}
+              onClick={() => handlePeopleChange(-1)}
+              disabled={peopleCount <= 1}
+            >
+              -
+            </Button>
+            <Text className={styles.counterValue}>{peopleCount}</Text>
+            <Button
+              className={styles.counterBtn}
+              onClick={() => handlePeopleChange(1)}
+              disabled={peopleCount >= 20}
+            >
+              +
+            </Button>
+          </View>
+        </View>
+      </View>
+
+      <View className={styles.familySelector}>
+        <View className={styles.familyHeader}>
+          <Text className={styles.familyTitle}>家庭成员</Text>
+          <Text className={styles.manageBtn} onClick={handleManageFamily}>管理</Text>
+        </View>
+        <ScrollView scrollX className={styles.familyList} enhanced showScrollbar={false}>
+          {familyMembers.map((member) => (
+            <View
+              key={member.id}
+              className={classnames(
+                styles.familyMember,
+                selectedFamilyMembers.includes(member.id) && styles.selected
+              )}
+              onClick={() => handleFamilyMemberToggle(member.id)}
+            >
+              <View
+                className={styles.memberAvatar}
+                style={{ backgroundImage: `url(${member.avatar})`, backgroundSize: 'cover' }}
+              />
+              <Text className={styles.memberName}>{member.name}</Text>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+
+      <View className={styles.timeSlotsSection}>
+        <TimeSlotPicker
+          slots={timeSlots}
+          selectedSlotId={selectedTimeSlot?.id}
+          onSelect={handleTimeSlotSelect}
+        />
+      </View>
+
+      {selectedTimeSlot && (
+        <View className={styles.bookingSummary}>
+          <Text className={styles.summaryTitle}>预约信息</Text>
+          <View className={styles.summaryRow}>
+            <Text className={styles.summaryLabel}>日期</Text>
+            <Text className={styles.summaryValue}>
+              {formatDate(selectedDate, 'MM月DD日')} {getWeekDay(selectedDate)}
+            </Text>
+          </View>
+          <View className={styles.summaryRow}>
+            <Text className={styles.summaryLabel}>时间</Text>
+            <Text className={styles.summaryValue}>
+              {selectedTimeSlot.startTime} - {selectedTimeSlot.endTime}
+            </Text>
+          </View>
+          <View className={styles.summaryRow}>
+            <Text className={styles.summaryLabel}>人数</Text>
+            <Text className={styles.summaryValue}>{peopleCount}人</Text>
+          </View>
+          {selectedFamilyMembers.length > 0 && (
+            <View className={styles.summaryRow}>
+              <Text className={styles.summaryLabel}>家庭成员</Text>
+              <Text className={styles.summaryValue}>
+                {selectedFamilyMembers.length}人
+              </Text>
+            </View>
+          )}
+          {selectedTimeSlot.isPeak && (
+            <View className={styles.summaryRow}>
+              <Text className={styles.summaryLabel} style={{ color: '#F59E0B' }}>高峰时段</Text>
+              <Text className={styles.summaryValue} style={{ color: '#F59E0B' }}>价格上浮</Text>
+            </View>
+          )}
+          <View className={classnames(styles.summaryRow, styles.summaryTotal)}>
+            <Text className={styles.summaryLabel}>总计</Text>
+            <Text className={styles.totalPrice}>{formatPrice(totalPrice)}</Text>
+          </View>
+        </View>
+      )}
+
+      <View className={styles.bottomBar}>
+        <View className={styles.priceInfo}>
+          <Text className={styles.priceLabel}>合计</Text>
+          <Text className={styles.priceValue}>{formatPrice(totalPrice)}</Text>
+        </View>
+        <Button
+          className={styles.bookBtn}
+          disabled={!canBook}
+          onClick={handleBooking}
+        >
+          确认预约
+        </Button>
+      </View>
+    </View>
+  );
+};
+
+export default CalendarPage;

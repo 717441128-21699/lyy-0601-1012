@@ -1,0 +1,105 @@
+@use '@/styles/variables.scss' as *;
+
+.pickerContainer {
+  margin-bottom: $spacing-lg;
+}
+
+.title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-md;
+  display: block;
+}
+
+.slotsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-md;
+}
+
+.slotItem {
+  width: calc(33.333% - #{$spacing-md} * 2 / 3);
+  background: $color-bg-card;
+  border: 2rpx solid $color-border;
+  border-radius: $radius-md;
+  padding: $spacing-md;
+  text-align: center;
+  position: relative;
+  transition: all $transition-base;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &.selected {
+    border-color: $color-primary;
+    background: $color-bg-tag;
+  }
+
+  &.disabled {
+    opacity: 0.5;
+    background: $color-bg-page;
+  }
+
+  &.peak {
+    border-color: $color-warning;
+  }
+
+  &.peak.selected {
+    background: rgba(245, 158, 11, 0.1);
+  }
+}
+
+.timeRange {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  display: block;
+  margin-bottom: $spacing-xs;
+
+  .selected & {
+    color: $color-primary;
+  }
+
+  .peak & {
+    color: $color-warning;
+  }
+
+  .peak.selected & {
+    color: $color-warning;
+  }
+}
+
+.price {
+  font-size: $font-size-sm;
+  color: $color-price;
+  font-weight: $font-weight-semibold;
+  display: block;
+}
+
+.peakTag {
+  position: absolute;
+  top: 4rpx;
+  right: 4rpx;
+  background: $color-warning;
+  padding: 2rpx 8rpx;
+  border-radius: $radius-xs;
+}
+
+.peakText {
+  font-size: 20rpx;
+  color: $color-text-white;
+}
+
+.disabledText {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  background: rgba(255, 255, 255, 0.9);
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $radius-xs;
+}
