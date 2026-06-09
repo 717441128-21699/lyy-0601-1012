@@ -13,7 +13,7 @@ const OrderDetailPage: React.FC = () => {
   const orderId = router.params.id;
   const showQr = router.params.showQr === 'true';
 
-  const { getOrderById, getFamilyMembersByIds, rescheduleOrder, cancelOrder, addReview, venues } = useAppStore();
+  const { getOrderById, getFamilyMembersByIds, rescheduleOrder, cancelOrder, addReview, getReviewById, venues } = useAppStore();
   const order = useMemo(() => getOrderById(orderId || ''), [orderId, getOrderById]);
   
   const [qrVisible, setQrVisible] = useState(showQr);
@@ -26,6 +26,11 @@ const OrderDetailPage: React.FC = () => {
     if (!order) return null;
     return venues.find((v) => v.id === order.venueId);
   }, [order, venues]);
+
+  const review = useMemo(() => {
+    if (!order || !order.reviewId) return null;
+    return getReviewById(order.reviewId);
+  }, [order, getReviewById]);
 
   const familyMemberDisplayNames = useMemo(() => {
     if (!order) return [];
@@ -277,12 +282,12 @@ const OrderDetailPage: React.FC = () => {
           </View>
         </View>
 
-        {order.reviewId && (
+        {review && (
           <View className={styles.infoCard}>
             <Text className={styles.cardTitle}>我的评价</Text>
             <View className={styles.reviewInfo}>
-              <Text className={styles.reviewRating}>{generateStars(rating)} {rating}.0</Text>
-              <Text className={styles.reviewContent}>感谢您的评价！</Text>
+              <Text className={styles.reviewRating}>{generateStars(review.rating)} {review.rating}.0</Text>
+              <Text className={styles.reviewContent}>{review.content || '感谢您的评价！'}</Text>
             </View>
           </View>
         )}

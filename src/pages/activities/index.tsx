@@ -26,11 +26,7 @@ const ActivitiesPage: React.FC = () => {
     console.log('[ActivitiesPage] Tab changed', { tab });
   };
 
-  const handleEnroll = (activity: Activity) => {
-    Taro.navigateTo({
-      url: `/pages/activity-detail/index?id=${activity.id}`
-    });
-  };
+
 
   const handlePullDownRefresh = () => {
     console.log('[ActivitiesPage] Pull down refresh triggered');
@@ -83,7 +79,7 @@ const ActivitiesPage: React.FC = () => {
       <View className={styles.activityList}>
         {displayActivities.length > 0 ? (
           displayActivities.map((activity) => (
-            <ActivityCard key={activity.id} activity={activity} onEnroll={handleEnroll} />
+            <ActivityCard key={activity.id} activity={activity} />
           ))
         ) : (
           <View className={styles.emptyState}>

@@ -55,6 +55,7 @@ interface AppState {
   getOrderById: (orderId: string) => Order | undefined;
   getActivityById: (activityId: string) => Activity | undefined;
   getFamilyMembersByIds: (ids: string[]) => FamilyMember[];
+  getReviewById: (reviewId: string) => UserReview | undefined;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -367,5 +368,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   getFamilyMembersByIds: (ids: string[]) => {
     return get().familyMembers.filter((m) => ids.includes(m.id));
+  },
+
+  getReviewById: (reviewId: string) => {
+    return get().myReviews.find((r) => r.id === reviewId);
   }
 }));
