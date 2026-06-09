@@ -1,10 +1,11 @@
 import { create } from 'zustand';
-import type { Venue, Order, Activity, ActivityEnrollment, UserProfile, FamilyMember, UserReview, TimeSlot } from '@/types';
+import type { Venue, Order, Activity, ActivityEnrollment, UserProfile, FamilyMember, UserReview, TimeSlot, WaitListRecord } from '@/types';
 import { venues as mockVenues } from '@/data/venues';
 import { orders as mockOrders } from '@/data/orders';
 import { activities as mockActivities, myEnrollments as mockEnrollments } from '@/data/activities';
 import { userProfile as mockProfile, familyMembers as mockFamily, myReviews as mockReviews } from '@/data/user';
 import { generateRandomId } from '@/utils';
+import { timeSlots } from '@/data/venues';
 
 interface RescheduleData {
   orderId: string;
@@ -30,6 +31,7 @@ interface AppState {
   userProfile: UserProfile;
   familyMembers: FamilyMember[];
   myReviews: UserReview[];
+  waitLists: WaitListRecord[];
   selectedSport: string;
   selectedSort: string;
   searchKeyword: string;
@@ -56,6 +58,9 @@ interface AppState {
   getActivityById: (activityId: string) => Activity | undefined;
   getFamilyMembersByIds: (ids: string[]) => FamilyMember[];
   getReviewById: (reviewId: string) => UserReview | undefined;
+  getAvailableTimeSlots: (venueId: string, courtId: string, date: string) => TimeSlot[];
+  addToWaitList: (data: Omit<WaitListRecord, 'id' | 'status' | 'createdAt'>) => boolean;
+  cancelWaitList: (waitListId: string) => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -66,6 +71,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   userProfile: mockProfile,
   familyMembers: mockFamily,
   myReviews: mockReviews,
+  waitLists: [],
   selectedSport: '全部',
   selectedSort: '距离最近',
   searchKeyword: '',
@@ -372,5 +378,71 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   getReviewById: (reviewId: string) => {
     return get().myReviews.find((r) => r.id === reviewId);
+  },
+
+  getAvailableTimeSlots: (venueId: string, courtId: string, date: string) => {
+    const state = get();
+    
+    const bookedSlots = state.orders
+      .filter((o) => 
+        o.venueId === venueId &&
+        o.courtId === courtId &&
+        o.date === date &&
+        o.status !== 'cancelled'
+      )
+      .map((o) => o.startTime);
+    
+    return timeSlots.map((slot) => {
+      const isBooked = bookedSlots.includes(slot.startTime);
+      const isPast = new Date(`${date}T${slot.startTime}`) < new Date();
+      
+      let status: 'available' | 'fullyBooked' | 'peak' = slot.status;
+      if (isBooked || isPast) {
+        status = 'fullyBooked';
+      }
+      
+      return {
+        ...slot,
+        status
+      };
+    });
+  },
+
+  addToWaitList: (data) => {
+    const state = get();
+    const newRecord: WaitListRecord = {
+      ...data,
+      id: `wl${Date.now()}`,
+      status: 'waiting',
+      createdAt: new Date().toISOString()
+    };
+    
+    set((state) => ({
+      waitLists: [newRecord, ...state.waitLists],
+      venues: state.venues.map((v) =>
+        v.id === data.venueId ? { ...v, waitListCount: (v.waitListCount || 0) + 1 } : v
+      )
+    }));
+    
+    console.log('[AppStore] addToWaitList - success', { waitListId: newRecord.id });
+    return true;
+  },
+
+  cancelWaitList: (waitListId: string) => {
+    const state = get();
+    const record = state.waitLists.find((w) => w.id === waitListId);
+    
+    if (!record) return;
+    
+    set((state) => ({
+      waitLists: state.waitLists.map((w) =>
+        w.id === waitListId ? { ...w, status: 'cancelled' as const } : w
+      ),
+      venues: state.venues.map((v) =>
+        v.id === record.venueId ? { ...v, waitListCount: Math.max(0, (v.waitListCount || 0) - 1) } : v
+      )
+    }));
+    
+    console.log('[AppStore] cancelWaitList - success', { waitListId });
   }
 }));

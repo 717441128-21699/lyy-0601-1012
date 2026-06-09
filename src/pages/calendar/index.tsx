@@ -3,7 +3,6 @@ import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import classnames from 'classnames';
 import type { TimeSlot, FamilyMember, CalendarDay } from '@/types';
-import { timeSlots } from '@/data/venues';
 import { generateCalendarDays } from '@/data/orders';
 import { useAppStore } from '@/store/useAppStore';
 import TimeSlotPicker from '@/components/TimeSlotPicker';
@@ -11,7 +10,7 @@ import { formatDate, getWeekDay, formatPrice } from '@/utils';
 import styles from './index.module.scss';
 
 const CalendarPage: React.FC = () => {
-  const { selectedVenue, selectedTimeSlot, peopleCount, familyMembers, setSelectedTimeSlot, setPeopleCount, createBooking, setSelectedVenue, getFamilyMembersByIds } = useAppStore();
+  const { selectedVenue, selectedTimeSlot, peopleCount, familyMembers, setSelectedTimeSlot, setPeopleCount, createBooking, setSelectedVenue, getFamilyMembersByIds, getAvailableTimeSlots, addToWaitList, waitLists } = useAppStore();
 
   const [calendarDays, setCalendarDays] = useState<CalendarDay[]>(generateCalendarDays());
   const [selectedDate, setSelectedDate] = useState<string>(calendarDays[0]?.date || '');
@@ -34,14 +33,42 @@ const CalendarPage: React.FC = () => {
     return formatDate(selectedDate, 'YYYY年MM月');
   }, [selectedDate]);
 
+  const availableTimeSlots = useMemo(() => {
+    if (!selectedVenue || !selectedDate) return [];
+    return getAvailableTimeSlots(selectedVenue.id, 'c1', selectedDate);
+  }, [selectedVenue, selectedDate, getAvailableTimeSlots]);
+
   const totalPrice = useMemo(() => {
     if (!selectedTimeSlot) return 0;
     return selectedTimeSlot.price * peopleCount;
   }, [selectedTimeSlot, peopleCount]);
 
   const canBook = useMemo(() => {
-    return selectedVenue && selectedTimeSlot && peopleCount > 0;
+    return selectedVenue && selectedTimeSlot && peopleCount > 0 && selectedTimeSlot.status !== 'fullyBooked';
   }, [selectedVenue, selectedTimeSlot, peopleCount]);
+
+  const canWaitList = useMemo(() => {
+    if (!selectedVenue || !selectedTimeSlot || peopleCount <= 0) return false;
+    if (selectedTimeSlot.status !== 'fullyBooked') return false;
+    
+    const alreadyWaiting = waitLists.some((w) =>
+      w.venueId === selectedVenue.id &&
+      w.date === selectedDate &&
+      w.startTime === selectedTimeSlot.startTime &&
+      w.status === 'waiting'
+    );
+    return !alreadyWaiting;
+  }, [selectedVenue, selectedTimeSlot, peopleCount, selectedDate, waitLists]);
+
+  const isInWaitList = useMemo(() => {
+    if (!selectedVenue || !selectedTimeSlot) return false;
+    return waitLists.some((w) =>
+      w.venueId === selectedVenue.id &&
+      w.date === selectedDate &&
+      w.startTime === selectedTimeSlot.startTime &&
+      w.status === 'waiting'
+    );
+  }, [selectedVenue, selectedTimeSlot, selectedDate, waitLists]);
 
   const handleDateSelect = (date: string) => {
     setSelectedDate(date);
@@ -128,6 +155,39 @@ const CalendarPage: React.FC = () => {
           } catch (error) {
             console.error('[CalendarPage] Booking error', error);
             Taro.showToast({ title: '预约失败', icon: 'error' });
+          }
+        }
+      }
+    });
+  };
+
+  const handleWaitList = () => {
+    if (!canWaitList || !selectedVenue || !selectedTimeSlot) return;
+
+    Taro.showModal({
+      title: '加入候补',
+      content: `确定要加入 ${selectedVenue.name} ${formatDate(selectedDate, 'MM月DD日')} ${selectedTimeSlot.startTime}-${selectedTimeSlot.endTime} 的候补吗？如有空场我们会第一时间通知您。`,
+      success: (res) => {
+        if (res.confirm) {
+          const success = addToWaitList({
+            venueId: selectedVenue.id,
+            venueName: selectedVenue.name,
+            courtId: 'c1',
+            courtName: '主场地',
+            date: selectedDate,
+            startTime: selectedTimeSlot.startTime,
+            endTime: selectedTimeSlot.endTime,
+            peopleCount,
+            isFamilyBooking: selectedFamilyMembers.length > 0,
+            familyMemberIds: selectedFamilyMembers,
+            familyMemberNames: selectedFamilyNames
+          });
+
+          if (success) {
+            Taro.showToast({ title: '已加入候补', icon: 'success' });
+            console.log('[CalendarPage] Wait list added successfully');
+          } else {
+            Taro.showToast({ title: '加入候补失败', icon: 'error' });
           }
         }
       }
@@ -280,7 +340,7 @@ const CalendarPage: React.FC = () => {
 
       <View className={styles.timeSlotsSection}>
         <TimeSlotPicker
-          slots={timeSlots}
+          slots={availableTimeSlots}
           selectedSlotId={selectedTimeSlot?.id}
           onSelect={handleTimeSlotSelect}
         />
@@ -331,13 +391,23 @@ const CalendarPage: React.FC = () => {
           <Text className={styles.priceLabel}>合计</Text>
           <Text className={styles.priceValue}>{formatPrice(totalPrice)}</Text>
         </View>
-        <Button
-          className={styles.bookBtn}
-          disabled={!canBook}
-          onClick={handleBooking}
-        >
-          确认预约
-        </Button>
+        {selectedTimeSlot && selectedTimeSlot.status === 'fullyBooked' ? (
+          <Button
+            className={classnames(styles.bookBtn, styles.waitListBtn)}
+            disabled={!canWaitList}
+            onClick={handleWaitList}
+          >
+            {isInWaitList ? '已在候补中' : '加入候补'}
+          </Button>
+        ) : (
+          <Button
+            className={styles.bookBtn}
+            disabled={!canBook}
+            onClick={handleBooking}
+          >
+            确认预约
+          </Button>
+        )}
       </View>
     </View>
   );

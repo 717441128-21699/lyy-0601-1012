@@ -18,7 +18,8 @@ export const orders: Order[] = [
     qrCode: 'VENUE202606100001',
     hasReminder: true,
     isFamilyBooking: true,
-    familyMemberIds: ['fm1', 'fm2']
+    familyMemberIds: ['fm1', 'fm2'],
+    familyMemberNames: ['张小明（儿子）', '李华（妻子）']
   },
   {
     id: 'o2',
@@ -69,7 +70,8 @@ export const orders: Order[] = [
     cancelTime: '2026-06-05 15:00:00',
     hasReminder: true,
     isFamilyBooking: true,
-    familyMemberIds: ['fm1', 'fm3']
+    familyMemberIds: ['fm1', 'fm3'],
+    familyMemberNames: ['张小明（儿子）', '张父（父亲）']
   },
   {
     id: 'o5',

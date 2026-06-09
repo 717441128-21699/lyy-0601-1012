@@ -1,11 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import classnames from 'classnames';
 import type { Order, CalendarDay, TimeSlot } from '@/types';
 import { generateCalendarDays } from '@/data/orders';
-import { timeSlots } from '@/data/venues';
 import { formatDate, getWeekDay } from '@/utils';
+import { useAppStore } from '@/store/useAppStore';
 import styles from './index.module.scss';
 
 interface RescheduleModalProps {
@@ -16,16 +16,37 @@ interface RescheduleModalProps {
 }
 
 const RescheduleModal: React.FC<RescheduleModalProps> = ({ visible, order, onConfirm, onCancel }) => {
+  const { getAvailableTimeSlots } = useAppStore();
   const [calendarDays, setCalendarDays] = useState<CalendarDay[]>(generateCalendarDays());
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<TimeSlot | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      const days = generateCalendarDays();
+      setCalendarDays(days);
+      const firstAvailable = days.find((d) => !d.isPast);
+      if (firstAvailable) {
+        setSelectedDate(firstAvailable.date);
+        setCalendarDays((prev) =>
+          prev.map((d) => ({ ...d, isSelected: d.date === firstAvailable.date }))
+        );
+      }
+      setSelectedTimeSlot(null);
+    }
+  }, [visible]);
+
+  const availableTimeSlots = useMemo(() => {
+    if (!order || !selectedDate) return [];
+    return getAvailableTimeSlots(order.venueId, order.courtId, selectedDate);
+  }, [order, selectedDate, getAvailableTimeSlots]);
 
   const currentMonth = useMemo(() => {
     return selectedDate ? formatDate(selectedDate, 'YYYY年MM月') : '';
   }, [selectedDate]);
 
   const canConfirm = useMemo(() => {
-    return selectedDate && selectedTimeSlot;
+    return selectedDate && selectedTimeSlot && selectedTimeSlot.status !== 'fullyBooked';
   }, [selectedDate, selectedTimeSlot]);
 
   const handleDateSelect = (date: string) => {
@@ -49,8 +70,12 @@ const RescheduleModal: React.FC<RescheduleModalProps> = ({ visible, order, onCon
   const handleConfirm = () => {
     if (!canConfirm || !order || !selectedTimeSlot) return;
     
-    if (selectedTimeSlot.status === 'fullyBooked') {
-      Taro.showToast({ title: '该时段已约满，请重新选择', icon: 'none' });
+    const currentSlots = getAvailableTimeSlots(order.venueId, order.courtId, selectedDate);
+    const currentSlot = currentSlots.find((s) => s.id === selectedTimeSlot.id);
+    
+    if (!currentSlot || currentSlot.status === 'fullyBooked') {
+      Taro.showToast({ title: '该时段已被占用，请重新选择', icon: 'none' });
+      setSelectedTimeSlot(null);
       return;
     }
     
@@ -59,10 +84,15 @@ const RescheduleModal: React.FC<RescheduleModalProps> = ({ visible, order, onCon
       content: `确定要将预约改到 ${formatDate(selectedDate, 'MM月DD日')} ${selectedTimeSlot.startTime}-${selectedTimeSlot.endTime} 吗？`,
       success: (res) => {
         if (res.confirm) {
-          if (selectedTimeSlot.status === 'fullyBooked') {
-            Taro.showToast({ title: '该时段已约满，请重新选择', icon: 'none' });
+          const latestSlots = getAvailableTimeSlots(order.venueId, order.courtId, selectedDate);
+          const latestSlot = latestSlots.find((s) => s.id === selectedTimeSlot.id);
+          
+          if (!latestSlot || latestSlot.status === 'fullyBooked') {
+            Taro.showToast({ title: '该时段已被占用，请重新选择', icon: 'none' });
+            setSelectedTimeSlot(null);
             return;
           }
+          
           onConfirm(selectedDate, selectedTimeSlot.startTime, selectedTimeSlot.endTime);
           console.log('[RescheduleModal] Confirmed reschedule', { orderId: order.id, newDate: selectedDate });
         }
@@ -118,7 +148,7 @@ const RescheduleModal: React.FC<RescheduleModalProps> = ({ visible, order, onCon
         <View className={styles.section}>
           <Text className={styles.sectionTitle}>选择时段</Text>
           <View className={styles.timeSlotGrid}>
-            {timeSlots.map((slot) => (
+            {availableTimeSlots.map((slot) => (
               <View
                 key={slot.id}
                 className={classnames(

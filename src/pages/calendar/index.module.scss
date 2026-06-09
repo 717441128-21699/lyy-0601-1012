@@ -400,6 +400,10 @@
   &[disabled] {
     background: $color-text-disabled;
   }
+
+  &.waitListBtn {
+    background: linear-gradient(135deg, $color-warning 0%, #D97706 100%);
+  }
 }
 
 .emptyVenue {

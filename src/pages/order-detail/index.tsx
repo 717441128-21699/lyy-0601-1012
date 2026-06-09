@@ -13,8 +13,8 @@ const OrderDetailPage: React.FC = () => {
   const orderId = router.params.id;
   const showQr = router.params.showQr === 'true';
 
-  const { getOrderById, getFamilyMembersByIds, rescheduleOrder, cancelOrder, addReview, getReviewById, venues } = useAppStore();
-  const order = useMemo(() => getOrderById(orderId || ''), [orderId, getOrderById]);
+  const { getFamilyMembersByIds, rescheduleOrder, cancelOrder, addReview, getReviewById, venues, orders, myReviews } = useAppStore();
+  const order = useMemo(() => orders.find((o) => o.id === orderId), [orderId, orders]);
   
   const [qrVisible, setQrVisible] = useState(showQr);
   const [showReschedule, setShowReschedule] = useState(false);
@@ -29,8 +29,8 @@ const OrderDetailPage: React.FC = () => {
 
   const review = useMemo(() => {
     if (!order || !order.reviewId) return null;
-    return getReviewById(order.reviewId);
-  }, [order, getReviewById]);
+    return myReviews.find((r) => r.id === order.reviewId);
+  }, [order, myReviews]);
 
   const familyMemberDisplayNames = useMemo(() => {
     if (!order) return [];

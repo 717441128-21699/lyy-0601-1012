@@ -45,3 +45,21 @@ export interface BookingForm {
   familyMemberIds: string[];
   remark?: string;
 }
+
+export interface WaitListRecord {
+  id: string;
+  venueId: string;
+  venueName: string;
+  courtId: string;
+  courtName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  status: 'waiting' | 'notified' | 'cancelled' | 'confirmed';
+  createdAt: string;
+  notifiedAt?: string;
+  peopleCount: number;
+  isFamilyBooking: boolean;
+  familyMemberIds?: string[];
+  familyMemberNames?: string[];
+}
