@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import classnames from 'classnames';
 import type { TimeSlot, FamilyMember, CalendarDay } from '@/types';
 import { timeSlots } from '@/data/venues';
@@ -11,11 +11,24 @@ import { formatDate, getWeekDay, formatPrice } from '@/utils';
 import styles from './index.module.scss';
 
 const CalendarPage: React.FC = () => {
-  const { selectedVenue, selectedTimeSlot, peopleCount, familyMembers, setSelectedTimeSlot, setPeopleCount, createBooking, setSelectedVenue } = useAppStore();
+  const { selectedVenue, selectedTimeSlot, peopleCount, familyMembers, setSelectedTimeSlot, setPeopleCount, createBooking, setSelectedVenue, getFamilyMembersByIds } = useAppStore();
 
   const [calendarDays, setCalendarDays] = useState<CalendarDay[]>(generateCalendarDays());
   const [selectedDate, setSelectedDate] = useState<string>(calendarDays[0]?.date || '');
   const [selectedFamilyMembers, setSelectedFamilyMembers] = useState<string[]>([]);
+
+  useDidShow(() => {
+    const stored = Taro.getStorageSync('selectedFamilyMembers');
+    if (stored && Array.isArray(stored) && stored.length > 0) {
+      setSelectedFamilyMembers(stored);
+      Taro.removeStorageSync('selectedFamilyMembers');
+      console.log('[CalendarPage] Loaded selected family members from storage', { stored });
+    }
+  });
+
+  const selectedFamilyNames = useMemo(() => {
+    return getFamilyMembersByIds(selectedFamilyMembers).map((m) => m.name);
+  }, [selectedFamilyMembers, getFamilyMembersByIds]);
 
   const currentMonth = useMemo(() => {
     return formatDate(selectedDate, 'YYYY年MM月');
@@ -65,7 +78,17 @@ const CalendarPage: React.FC = () => {
   };
 
   const handleManageFamily = () => {
-    Taro.navigateTo({ url: '/pages/family-members/index' });
+    Taro.showActionSheet({
+      itemList: ['管理家庭成员', '选择家庭成员'],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          Taro.navigateTo({ url: '/pages/family-members/index' });
+        } else if (res.tapIndex === 1) {
+          Taro.setStorageSync('preSelectedFamilyMembers', selectedFamilyMembers);
+          Taro.navigateTo({ url: '/pages/family-members/index?select=true' });
+        }
+      }
+    });
   };
 
   const handleBooking = async () => {
@@ -87,7 +110,8 @@ const CalendarPage: React.FC = () => {
               price: totalPrice,
               peopleCount,
               isFamilyBooking: selectedFamilyMembers.length > 0,
-              familyMemberIds: selectedFamilyMembers
+              familyMemberIds: selectedFamilyMembers,
+              familyMemberNames: selectedFamilyNames
             });
 
             if (success) {

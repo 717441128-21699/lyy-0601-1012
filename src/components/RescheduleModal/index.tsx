@@ -1,0 +1,151 @@
+import React, { useState, useMemo } from 'react';
+import { View, Text, Button, ScrollView, Mask } from '@tarojs/components';
+import Taro from '@tarojs/taro';
+import classnames from 'classnames';
+import type { Order, CalendarDay, TimeSlot } from '@/types';
+import { generateCalendarDays } from '@/data/orders';
+import { timeSlots } from '@/data/venues';
+import { formatDate, getWeekDay } from '@/utils';
+import styles from './index.module.scss';
+
+interface RescheduleModalProps {
+  visible: boolean;
+  order: Order | null;
+  onConfirm: (newDate: string, newStartTime: string, newEndTime: string) => void;
+  onCancel: () => void;
+}
+
+const RescheduleModal: React.FC<RescheduleModalProps> = ({ visible, order, onConfirm, onCancel }) => {
+  const [calendarDays, setCalendarDays] = useState<CalendarDay[]>(generateCalendarDays());
+  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<TimeSlot | null>(null);
+
+  const currentMonth = useMemo(() => {
+    return selectedDate ? formatDate(selectedDate, 'YYYY年MM月') : '';
+  }, [selectedDate]);
+
+  const canConfirm = useMemo(() => {
+    return selectedDate && selectedTimeSlot;
+  }, [selectedDate, selectedTimeSlot]);
+
+  const handleDateSelect = (date: string) => {
+    setSelectedDate(date);
+    setCalendarDays((prev) =>
+      prev.map((d) => ({ ...d, isSelected: d.date === date }))
+    );
+    setSelectedTimeSlot(null);
+    console.log('[RescheduleModal] Date selected', { date });
+  };
+
+  const handleTimeSlotSelect = (slot: TimeSlot) => {
+    if (slot.status === 'fullyBooked') {
+      Taro.showToast({ title: '该时段已约满', icon: 'none' });
+      return;
+    }
+    setSelectedTimeSlot(slot);
+    console.log('[RescheduleModal] Time slot selected', { slotId: slot.id });
+  };
+
+  const handleConfirm = () => {
+    if (!canConfirm || !order) return;
+    
+    Taro.showModal({
+      title: '确认改期',
+      content: `确定要将预约改到 ${formatDate(selectedDate, 'MM月DD日')} ${selectedTimeSlot!.startTime}-${selectedTimeSlot!.endTime} 吗？`,
+      success: (res) => {
+        if (res.confirm) {
+          onConfirm(selectedDate, selectedTimeSlot!.startTime, selectedTimeSlot!.endTime);
+          console.log('[RescheduleModal] Confirmed reschedule', { orderId: order.id, newDate: selectedDate });
+        }
+      }
+    });
+  };
+
+  const handleCancel = () => {
+    console.log('[RescheduleModal] Cancelled');
+    onCancel();
+  };
+
+  if (!visible || !order) return null;
+
+  return (
+    <Mask className={styles.mask} onClick={handleCancel}>
+      <View className={styles.modal} onClick={(e) => e.stopPropagation()}>
+        <View className={styles.header}>
+          <Text className={styles.title}>改期预约</Text>
+          <Text className={styles.subtitle}>选择新的日期和时段</Text>
+        </View>
+
+        <View className={styles.currentInfo}>
+          <Text className={styles.currentLabel}>原预约信息</Text>
+          <Text className={styles.currentValue}>
+            {formatDate(order.date, 'MM月DD日')} {order.startTime}-{order.endTime}
+          </Text>
+        </View>
+
+        <View className={styles.section}>
+          <Text className={styles.sectionTitle}>{currentMonth}</Text>
+          <ScrollView className={styles.calendarScroll} scrollX>
+            <View className={styles.calendarContainer}>
+              {calendarDays.map((day) => (
+                <View
+                  key={day.date}
+                  className={classnames(
+                    styles.calendarDay,
+                    day.isSelected && styles.selected,
+                    day.isPast && styles.past
+                  )}
+                  onClick={() => !day.isPast && handleDateSelect(day.date)}
+                >
+                    <Text className={styles.dayOfWeek}>{getWeekDay(day.date)}</Text>
+                    <Text className={styles.dayOfMonth}>{formatDate(day.date, 'DD')}</Text>
+                    {day.isToday && <View className={styles.todayDot} />}
+                  </View>
+              ))}
+            </View>
+          </ScrollView>
+        </View>
+
+        <View className={styles.section}>
+          <Text className={styles.sectionTitle}>选择时段</Text>
+          <View className={styles.timeSlotGrid}>
+            {timeSlots.map((slot) => (
+              <View
+                key={slot.id}
+                className={classnames(
+                  styles.timeSlot,
+                  selectedTimeSlot?.id === slot.id && styles.selectedSlot,
+                  slot.status === 'fullyBooked' && styles.fullyBooked,
+                  slot.isPeak && styles.peak
+                )}
+                onClick={() => handleTimeSlotSelect(slot)}
+              >
+                <Text className={styles.timeText}>{slot.startTime}</Text>
+                <Text className={styles.timeText}>-</Text>
+                <Text className={styles.timeText}>{slot.endTime}</Text>
+                <Text className={styles.priceText}>¥{slot.price}</Text>
+                {slot.isPeak && <Text className={styles.peakTag}>高峰</Text>}
+                {slot.status === 'fullyBooked' && <Text className={styles.fullyBookedText}>已满</Text>}
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View className={styles.footer}>
+          <Button className={styles.cancelBtn} onClick={handleCancel}>
+            取消
+          </Button>
+          <Button 
+            className={classnames(styles.confirmBtn, !canConfirm && styles.disabled)} 
+            disabled={!canConfirm}
+            onClick={handleConfirm}
+          >
+            确认改期
+          </Button>
+        </View>
+      </View>
+    </Mask>
+  );
+};
+
+export default RescheduleModal;

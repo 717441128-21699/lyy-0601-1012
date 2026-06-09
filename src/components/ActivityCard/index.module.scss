@@ -191,4 +191,10 @@
     background: $color-text-disabled;
     opacity: 1;
   }
+
+  &.enrolledBtn {
+    background: $color-bg-tag;
+    color: $color-primary;
+    border: 2rpx solid $color-primary;
+  }
 }

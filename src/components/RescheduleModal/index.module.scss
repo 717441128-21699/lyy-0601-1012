@@ -1,0 +1,263 @@
+@use '@/styles/variables.scss' as *;
+
+.mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  z-index: 1000;
+}
+
+.modal {
+  width: 100%;
+  max-height: 85vh;
+  background: $color-bg-card;
+  border-radius: $radius-xl $radius-xl 0 0;
+  padding: $spacing-lg $page-padding $spacing-xl;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.header {
+  text-align: center;
+  margin-bottom: $spacing-lg;
+}
+
+.title {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  display: block;
+  margin-bottom: $spacing-xs;
+}
+
+.subtitle {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.currentInfo {
+  background: $color-bg-tag;
+  border-radius: $radius-md;
+  padding: $spacing-md;
+  margin-bottom: $spacing-lg;
+}
+
+.currentLabel {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  display: block;
+  margin-bottom: $spacing-xs;
+}
+
+.currentValue {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-primary;
+}
+
+.section {
+  margin-bottom: $spacing-lg;
+}
+
+.sectionTitle {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-md;
+  display: block;
+}
+
+.calendarScroll {
+  white-space: nowrap;
+}
+
+.calendarContainer {
+  display: inline-flex;
+  gap: $spacing-sm;
+  padding-bottom: $spacing-sm;
+}
+
+.calendarDay {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100rpx;
+  height: 120rpx;
+  border-radius: $radius-md;
+  background: $color-bg-hover;
+  position: relative;
+  transition: all $transition-fast;
+
+  &.selected {
+    background: $color-primary;
+  }
+
+  &.past {
+    opacity: 0.4;
+  }
+}
+
+.dayOfWeek {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-xs;
+}
+
+.selected .dayOfWeek {
+  color: $color-text-white;
+}
+
+.dayOfMonth {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.selected .dayOfMonth {
+  color: $color-text-white;
+}
+
+.todayDot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: $color-primary;
+  position: absolute;
+  bottom: $spacing-xs;
+}
+
+.selected .todayDot {
+  background: $color-text-white;
+}
+
+.timeSlotGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $spacing-sm;
+}
+
+.timeSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $spacing-md $spacing-sm;
+  border-radius: $radius-md;
+  background: $color-bg-hover;
+  border: 2rpx solid transparent;
+  position: relative;
+  transition: all $transition-fast;
+
+  &.selectedSlot {
+    background: $color-bg-tag;
+    border-color: $color-primary;
+  }
+
+  &.fullyBooked {
+    opacity: 0.5;
+  }
+
+  &.peak {
+    background: $color-bg-warning;
+  }
+
+  &.peak.selectedSlot {
+    background: $color-bg-tag;
+  }
+}
+
+.timeText {
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+}
+
+.selectedSlot .timeText {
+  color: $color-primary;
+}
+
+.priceText {
+  font-size: $font-size-xs;
+  color: $color-price;
+  margin-top: $spacing-xs;
+}
+
+.peakTag {
+  position: absolute;
+  top: 4rpx;
+  right: 4rpx;
+  font-size: 18rpx;
+  color: $color-warning;
+  background: rgba(245, 158, 11, 0.1);
+  padding: 2rpx 8rpx;
+  border-radius: $radius-xs;
+}
+
+.fullyBookedText {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  background: rgba(255, 255, 255, 0.9);
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $radius-xs;
+}
+
+.footer {
+  display: flex;
+  gap: $spacing-md;
+  margin-top: auto;
+  padding-top: $spacing-lg;
+  border-top: 1rpx solid $color-divider;
+}
+
+.cancelBtn {
+  flex: 1;
+  height: $button-height-lg;
+  border-radius: $radius-button;
+  background: $color-bg-hover;
+  color: $color-text-primary;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  border: none;
+
+  &::after {
+    border: none;
+  }
+}
+
+.confirmBtn {
+  flex: 2;
+  height: $button-height-lg;
+  border-radius: $radius-button;
+  background: $color-primary;
+  color: $color-text-white;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  border: none;
+
+  &.disabled {
+    background: $color-text-disabled;
+  }
+
+  &::after {
+    border: none;
+  }
+}

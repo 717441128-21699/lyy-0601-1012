@@ -1,28 +1,433 @@
 @use '@/styles/variables.scss' as *;
 
 .pageContainer {
-  padding: 0 $page-padding;
-  padding-bottom: calc(env(safe-area-inset-bottom) + 32rpx);
   min-height: 100vh;
+  background: $color-bg-page;
   display: flex;
   flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-md $page-padding;
+  background: $color-bg-card;
+  border-bottom: 1rpx solid $color-divider;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.backBtn {
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.icon {
-  font-size: 160rpx;
-  margin-bottom: $spacing-lg;
+.backIcon {
+  font-size: $font-size-xl;
+  color: $color-text-primary;
 }
 
 .title {
-  font-size: $font-size-xxl;
+  font-size: $font-size-lg;
   font-weight: $font-weight-semibold;
   color: $color-text-primary;
+}
+
+.placeholder {
+  width: 60rpx;
+}
+
+.content {
+  flex: 1;
+  padding: $spacing-md $page-padding;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 120rpx);
+}
+
+.statusCard {
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-light 100%);
+  border-radius: $radius-lg;
+  padding: $spacing-xl;
+  margin-bottom: $spacing-md;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.statusText {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-text-white;
+}
+
+.reminderTag {
+  background: rgba(255, 255, 255, 0.2);
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-button;
+}
+
+.reminderText {
+  font-size: $font-size-sm;
+  color: $color-text-white;
+}
+
+.qrSection {
   margin-bottom: $spacing-md;
 }
 
-.tip {
+.qrCard {
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-xl;
+  box-shadow: $shadow-card;
+  text-align: center;
+}
+
+.qrTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  display: block;
+  margin-bottom: $spacing-xs;
+}
+
+.qrSubtitle {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  display: block;
+  margin-bottom: $spacing-xl;
+}
+
+.qrCode {
+  background: $color-bg-card;
+  padding: $spacing-lg;
+  border-radius: $radius-md;
+  margin-bottom: $spacing-md;
+  display: inline-block;
+}
+
+.qrPattern {
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+
+.qrRow {
+  display: flex;
+  gap: 2rpx;
+}
+
+.qrCell {
+  width: 12rpx;
+  height: 12rpx;
+  background: $color-bg-hover;
+}
+
+.qrCellFilled {
+  background: $color-text-primary;
+}
+
+.qrNumber {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  margin-top: $spacing-md;
+  display: block;
+}
+
+.closeQrBtn {
+  width: 100%;
+  height: $button-height-md;
+  border-radius: $radius-button;
+  background: $color-bg-hover;
+  color: $color-text-primary;
   font-size: $font-size-md;
+  border: none;
+
+  &::after {
+    border: none;
+  }
+}
+
+.infoCard {
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  margin-bottom: $spacing-md;
+  box-shadow: $shadow-card;
+}
+
+.cardTitle {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-md;
+  display: block;
+}
+
+.venueInfo {
+  display: flex;
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+  padding-bottom: $spacing-md;
+  border-bottom: 1rpx solid $color-divider;
+}
+
+.venueImage {
+  width: 160rpx;
+  height: 120rpx;
+  border-radius: $radius-md;
+  flex-shrink: 0;
+}
+
+.venueDetail {
+  flex: 1;
+  min-width: 0;
+}
+
+.venueName {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  display: block;
+  margin-bottom: $spacing-xs;
+  @include text-ellipsis;
+}
+
+.venueAddress {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  display: block;
+  margin-bottom: $spacing-xs;
+  @include text-ellipsis;
+}
+
+.ratingRow {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+}
+
+.stars {
+  font-size: $font-size-sm;
+  color: $color-warning;
+}
+
+.ratingValue {
+  font-size: $font-size-sm;
+  color: $color-warning;
+  font-weight: $font-weight-medium;
+}
+
+.reviewCount {
+  font-size: $font-size-xs;
   color: $color-text-tertiary;
+}
+
+.infoList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.infoRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $spacing-md;
+}
+
+.label {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  flex-shrink: 0;
+}
+
+.value {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+  text-align: right;
+  flex: 1;
+}
+
+.originalTime {
+  color: $color-text-tertiary;
+  text-decoration: line-through;
+}
+
+.rescheduleTag {
+  color: $color-warning;
+  font-size: $font-size-xs;
+  text-decoration: none;
+  margin-left: $spacing-xs;
+}
+
+.price {
+  color: $color-price;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+}
+
+.familyList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  justify-content: flex-end;
+}
+
+.familyTag {
+  background: $color-bg-tag;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $radius-xs;
+}
+
+.familyName {
+  font-size: $font-size-sm;
+  color: $color-primary;
+}
+
+.reviewInfo {
+  text-align: center;
+}
+
+.reviewRating {
+  font-size: $font-size-lg;
+  color: $color-warning;
+  display: block;
+  margin-bottom: $spacing-sm;
+}
+
+.reviewContent {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+}
+
+.footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: $color-bg-card;
+  padding: $spacing-md $page-padding;
+  padding-bottom: calc(env(safe-area-inset-bottom) + $spacing-md);
+  display: flex;
+  gap: $spacing-md;
+  box-shadow: 0 -2rpx 12rpx rgba(0, 0, 0, 0.08);
+  z-index: 100;
+}
+
+.qrBtn,
+.rescheduleBtn,
+.cancelBtn,
+.reviewBtn {
+  flex: 1;
+  height: $button-height-lg;
+  border-radius: $radius-button;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  border: none;
+
+  &::after {
+    border: none;
+  }
+}
+
+.qrBtn {
+  background: $color-primary;
+  color: $color-text-white;
+}
+
+.rescheduleBtn {
+  background: $color-info;
+  color: $color-text-white;
+}
+
+.cancelBtn {
+  background: $color-bg-hover;
+  color: $color-text-primary;
+}
+
+.reviewBtn {
+  background: $color-warning;
+  color: $color-text-white;
+}
+
+.emptyText {
+  font-size: $font-size-lg;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-xl;
+}
+
+.backBtn {
+  &.backBtn {
+    width: auto;
+    padding: 0 $spacing-xl;
+    height: $button-height-lg;
+    border-radius: $radius-button;
+    background: $color-primary;
+    color: $color-text-white;
+    font-size: $font-size-md;
+    border: none;
+
+    &::after {
+      border: none;
+    }
+  }
+}
+
+.modalMask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: $page-padding;
+}
+
+.modalContent {
+  width: 100%;
+  max-width: 600rpx;
+  background: $color-bg-card;
+  border-radius: $radius-xl;
+  padding: $spacing-xl;
+  text-align: center;
+}
+
+.modalTitle {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  display: block;
+  margin-bottom: $spacing-md;
+}
+
+.modalTip {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  display: block;
+  margin-bottom: $spacing-xl;
+  line-height: $line-height-normal;
+}
+
+.modalBtn {
+  width: 100%;
+  height: $button-height-lg;
+  border-radius: $radius-button;
+  background: $color-primary;
+  color: $color-text-white;
+  font-size: $font-size-md;
+  border: none;
+
+  &::after {
+    border: none;
+  }
 }

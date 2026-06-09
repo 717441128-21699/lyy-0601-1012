@@ -1,28 +1,424 @@
 @use '@/styles/variables.scss' as *;
 
 .pageContainer {
-  padding: 0 $page-padding;
-  padding-bottom: calc(env(safe-area-inset-bottom) + 32rpx);
   min-height: 100vh;
+  background: $color-bg-page;
   display: flex;
   flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-md $page-padding;
+  background: $color-bg-card;
+  border-bottom: 1rpx solid $color-divider;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.backBtn {
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.icon {
-  font-size: 160rpx;
-  margin-bottom: $spacing-lg;
+.backIcon {
+  font-size: $font-size-xl;
+  color: $color-text-primary;
 }
 
 .title {
-  font-size: $font-size-xxl;
+  font-size: $font-size-lg;
   font-weight: $font-weight-semibold;
   color: $color-text-primary;
-  margin-bottom: $spacing-md;
 }
 
-.tip {
+.placeholder {
+  width: 60rpx;
+}
+
+.selectTip {
+  background: $color-bg-tag;
+  padding: $spacing-md $page-padding;
+  border-bottom: 1rpx solid $color-divider;
+}
+
+.selectTipText {
   font-size: $font-size-md;
+  color: $color-primary;
+}
+
+.memberList {
+  flex: 1;
+  padding: $spacing-md $page-padding;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 120rpx);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-xxl 0;
+}
+
+.emptyIcon {
+  font-size: 120rpx;
+  margin-bottom: $spacing-lg;
+}
+
+.emptyText {
+  font-size: $font-size-lg;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+  margin-bottom: $spacing-sm;
+}
+
+.emptyTip {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+}
+
+.memberCard {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  background: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  margin-bottom: $spacing-md;
+  box-shadow: $shadow-card;
+  border: 2rpx solid transparent;
+  transition: all $transition-fast;
+  position: relative;
+
+  &.selected {
+    border-color: $color-primary;
+    background: $color-bg-tag;
+  }
+}
+
+.avatar {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.memberInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.memberHeader {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-xs;
+  flex-wrap: wrap;
+}
+
+.memberName {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.memberTags {
+  display: flex;
+  gap: $spacing-xs;
+  flex-wrap: wrap;
+}
+
+.relationTag,
+.genderTag,
+.ageTag {
+  font-size: $font-size-xs;
+  padding: 2rpx 12rpx;
+  border-radius: $radius-xs;
+}
+
+.relationTag {
+  background: $color-bg-tag;
+  color: $color-primary;
+}
+
+.genderTag {
+  background: $color-bg-hover;
+  color: $color-text-secondary;
+}
+
+.ageTag {
+  background: $color-bg-warning;
+  color: $color-warning;
+}
+
+.memberPhone {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-xs;
+  display: block;
+}
+
+.memberStats {
+  font-size: $font-size-xs;
   color: $color-text-tertiary;
+}
+
+.memberActions {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.editBtn,
+.deleteBtn {
+  @include button-reset;
+  height: 56rpx;
+  padding: 0 $spacing-md;
+  font-size: $font-size-xs;
+  border-radius: $radius-button;
+}
+
+.editBtn {
+  background: $color-bg-tag;
+  color: $color-primary;
+}
+
+.deleteBtn {
+  background: $color-bg-hover;
+  color: $color-error;
+}
+
+.checkIcon {
+  position: absolute;
+  top: $spacing-md;
+  right: $spacing-md;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: $color-primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.checkText {
+  font-size: $font-size-sm;
+  color: $color-text-white;
+  font-weight: $font-weight-bold;
+}
+
+.footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: $color-bg-card;
+  padding: $spacing-md $page-padding;
+  padding-bottom: calc(env(safe-area-inset-bottom) + $spacing-md);
+  box-shadow: 0 -2rpx 12rpx rgba(0, 0, 0, 0.08);
+  z-index: 100;
+}
+
+.addBtn,
+.confirmBtn {
+  width: 100%;
+  height: $button-height-lg;
+  border-radius: $radius-button;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  border: none;
+
+  &::after {
+    border: none;
+  }
+}
+
+.addBtn {
+  background: $color-primary;
+  color: $color-text-white;
+}
+
+.confirmBtn {
+  background: $color-primary;
+  color: $color-text-white;
+
+  &.disabled {
+    background: $color-text-disabled;
+  }
+}
+
+.mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  z-index: 1000;
+}
+
+.modal {
+  width: 100%;
+  max-height: 85vh;
+  background: $color-bg-card;
+  border-radius: $radius-xl $radius-xl 0 0;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.modalHeader {
+  padding: $spacing-lg $page-padding;
+  text-align: center;
+  border-bottom: 1rpx solid $color-divider;
+}
+
+.modalTitle {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.modalContent {
+  flex: 1;
+  padding: $spacing-lg $page-padding;
+  overflow-y: auto;
+}
+
+.formItem {
+  margin-bottom: $spacing-lg;
+}
+
+.formLabel {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  margin-bottom: $spacing-md;
+  display: block;
+}
+
+.required {
+  color: $color-error;
+  margin-left: 4rpx;
+}
+
+.formInput {
+  width: 100%;
+  height: 80rpx;
+  padding: 0 $spacing-md;
+  background: $color-bg-hover;
+  border-radius: $radius-md;
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  border: none;
+  box-sizing: border-box;
+}
+
+.relationOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+}
+
+.relationOption {
+  padding: $spacing-sm $spacing-lg;
+  background: $color-bg-hover;
+  border-radius: $radius-button;
+  border: 2rpx solid transparent;
+  transition: all $transition-fast;
+
+  &.relationSelected {
+    background: $color-bg-tag;
+    border-color: $color-primary;
+  }
+}
+
+.relationText {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+}
+
+.relationSelected .relationText {
+  color: $color-primary;
+}
+
+.genderOptions {
+  display: flex;
+  gap: $spacing-md;
+}
+
+.genderOption {
+  flex: 1;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $color-bg-hover;
+  border-radius: $radius-md;
+  border: 2rpx solid transparent;
+  transition: all $transition-fast;
+
+  &.genderSelected {
+    background: $color-bg-tag;
+    border-color: $color-primary;
+  }
+}
+
+.genderText {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+}
+
+.genderSelected .genderText {
+  color: $color-primary;
+}
+
+.modalFooter {
+  display: flex;
+  gap: $spacing-md;
+  padding: $spacing-lg $page-padding;
+  padding-bottom: calc(env(safe-area-inset-bottom) + $spacing-lg);
+  border-top: 1rpx solid $color-divider;
+}
+
+.cancelBtn,
+.submitBtn {
+  flex: 1;
+  height: $button-height-lg;
+  border-radius: $radius-button;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  border: none;
+
+  &::after {
+    border: none;
+  }
+}
+
+.cancelBtn {
+  background: $color-bg-hover;
+  color: $color-text-primary;
+}
+
+.submitBtn {
+  background: $color-primary;
+  color: $color-text-white;
 }

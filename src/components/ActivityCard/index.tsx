@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Image, Button } from '@tarojs/components';
 import Taro from '@tarojs/taro';
+import classnames from 'classnames';
 import type { Activity } from '@/types';
 import { formatPrice, getStatusColor, getStatusText, formatDate } from '@/utils';
 import { useAppStore } from '@/store/useAppStore';
@@ -12,10 +13,17 @@ interface ActivityCardProps {
 }
 
 const ActivityCard: React.FC<ActivityCardProps> = ({ activity, onEnroll }) => {
-  const enrollActivity = useAppStore((state) => state.enrollActivity);
+  const { enrollActivity, myEnrollments, cancelEnrollment } = useAppStore();
+
+  const isEnrolled = myEnrollments.some(
+    (e) => e.activityId === activity.id && e.status === 'enrolled'
+  );
+  const enrollment = myEnrollments.find(
+    (e) => e.activityId === activity.id && e.status === 'enrolled'
+  );
 
   const statusColor = getStatusColor(activity.status);
-  const statusText = getStatusText(activity.status);
+  const statusText = isEnrolled ? '已报名' : getStatusText(activity.status);
   const progress = Math.round((activity.enrolled / activity.capacity) * 100);
 
   const handleCardClick = () => {
@@ -26,6 +34,20 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity, onEnroll }) => {
 
   const handleEnroll = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (isEnrolled) {
+      Taro.showModal({
+        title: '取消报名',
+        content: '确定要取消报名这个活动吗？',
+        success: async (res) => {
+          if (res.confirm && enrollment) {
+            cancelEnrollment(enrollment.id);
+            Taro.showToast({ title: '已取消报名', icon: 'success' });
+            console.log('[ActivityCard] Enrollment cancelled', { activityId: activity.id });
+          }
+        }
+      });
+      return;
+    }
     if (activity.status === 'full') {
       Taro.showToast({ title: '活动已满员', icon: 'none' });
       return;
@@ -33,13 +55,21 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity, onEnroll }) => {
     if (onEnroll) {
       onEnroll(activity);
     } else {
-      const success = await enrollActivity(activity.id, 1);
-      if (success) {
-        Taro.showToast({ title: '报名成功', icon: 'success' });
-        console.log('[ActivityCard] Enrolled successfully', { activityId: activity.id });
-      } else {
-        Taro.showToast({ title: '报名失败', icon: 'error' });
-      }
+      Taro.showModal({
+        title: '确认报名',
+        content: `确定要报名"${activity.title}"吗？`,
+        success: async (res) => {
+          if (res.confirm) {
+            const success = await enrollActivity(activity.id, 1);
+            if (success) {
+              Taro.showToast({ title: '报名成功', icon: 'success' });
+              console.log('[ActivityCard] Enrolled successfully', { activityId: activity.id });
+            } else {
+              Taro.showToast({ title: '报名失败，您可能已报名', icon: 'error' });
+            }
+          }
+        }
+      });
     }
   };
 
@@ -97,13 +127,16 @@ const ActivityCard: React.FC<ActivityCardProps> = ({ activity, onEnroll }) => {
             )}
           </View>
           <View className={styles.rightSection}>
-            <Text className={styles.status} style={{ color: statusColor }}>{statusText}</Text>
+            <Text className={styles.status} style={{ color: isEnrolled ? '$color-primary' : statusColor }}>{statusText}</Text>
             <Button
-              className={styles.enrollBtn}
-              disabled={activity.status === 'full'}
+              className={classnames(
+                styles.enrollBtn,
+                isEnrolled && styles.enrolledBtn
+              )}
+              disabled={activity.status === 'full' && !isEnrolled}
               onClick={handleEnroll}
             >
-              {activity.status === 'full' ? '已满员' : '立即报名'}
+              {isEnrolled ? '取消报名' : activity.status === 'full' ? '已满员' : '立即报名'}
             </Button>
           </View>
         </View>

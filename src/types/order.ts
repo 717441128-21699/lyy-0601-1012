@@ -17,6 +17,12 @@ export interface Order {
   hasReminder: boolean;
   isFamilyBooking: boolean;
   familyMemberIds?: string[];
+  familyMemberNames?: string[];
+  originalDate?: string;
+  originalStartTime?: string;
+  originalEndTime?: string;
+  rescheduleCount?: number;
+  reviewId?: string;
 }
 
 export type OrderStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'refunded';

@@ -116,3 +116,44 @@
   background: $color-bg-tag;
   color: $color-primary;
 }
+
+.leftHeader {
+  flex: 1;
+  margin-right: $spacing-sm;
+}
+
+.familyTag {
+  margin-top: $spacing-xs;
+}
+
+.familyTagText {
+  font-size: $font-size-xs;
+  color: $color-primary;
+  background: $color-bg-tag;
+  padding: 4rpx 12rpx;
+  border-radius: $radius-xs;
+}
+
+.dateValue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.originalTime {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+  text-decoration: line-through;
+  margin-top: 4rpx;
+}
+
+.reviewedTag {
+  background: $color-bg-hover;
+  padding: $spacing-xs $spacing-md;
+  border-radius: $radius-button;
+}
+
+.reviewedText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
